@@ -8,7 +8,7 @@ use crate::{
 };
 use anyhow::{bail, Context, Result};
 use macroquad::prelude::*;
-use miniquad::{gl::GLuint, Texture, TextureWrap};
+use miniquad::{gl::{GLuint, GL_LINEAR}, Texture, TextureWrap};
 use sasa::{AudioClip, AudioManager, Sfx};
 use serde::Deserialize;
 use std::{cell::RefCell, collections::BTreeMap, ops::DerefMut, path::Path, sync::atomic::AtomicU32};
@@ -34,6 +34,16 @@ fn default_perfect() -> u32 {
 #[inline]
 fn default_good() -> u32 {
     0xebb4e1ff
+}
+
+#[inline]
+fn default_perfect_line() -> u32 {
+    0xfffeffa9
+}
+
+#[inline]
+fn default_good_line() -> u32 {
+    0xffa2eeff
 }
 
 #[inline]
@@ -76,6 +86,11 @@ pub struct ResPackInfo {
     #[serde(default = "default_good")]
     pub color_good: u32,
 
+    #[serde(default = "default_perfect_line")]
+    pub color_perfect_line: u32,
+    #[serde(default = "default_good_line")]
+    pub color_good_line: u32,
+
     #[serde(default)]
     pub description: String,
 }
@@ -92,6 +107,22 @@ impl ResPackInfo {
     pub fn fx_good(&self) -> Color {
         if self.hit_fx_tinted {
             Color::from_hex(self.color_good)
+        } else {
+            WHITE
+        }
+    }
+
+    pub fn fx_perfect_line(&self) -> Color {
+        if self.hit_fx_tinted {
+            Color::from_hex(self.color_perfect_line)
+        } else {
+            WHITE
+        }
+    }
+
+    pub fn fx_good_line(&self) -> Color {
+        if self.hit_fx_tinted {
+            Color::from_hex(self.color_good_line)
         } else {
             WHITE
         }
@@ -168,7 +199,7 @@ impl ResourcePack {
     pub async fn load(fs: &mut dyn FileSystem) -> Result<Self> {
         macro_rules! load_tex {
             ($path:literal) => {
-                SafeTexture::from(image::load_from_memory(&fs.load_file($path).await.with_context(|| format!("Missing {}", $path))?)?).with_mipmap()
+                SafeTexture::from(image::load_from_memory(&fs.load_file($path).await.with_context(|| format!("Missing {}", $path))?)?).with_filter(GL_LINEAR)
             };
         }
         let info: ResPackInfo = serde_yaml::from_str(&String::from_utf8(fs.load_file("info.yml").await.context("Missing info.yml")?)?)?;
@@ -470,7 +501,7 @@ impl Resource {
             time: 0.,
 
             alpha: 1.,
-            judge_line_color: res_pack.info.fx_perfect(),
+            judge_line_color: res_pack.info.fx_perfect_line(),
 
             camera,
 
