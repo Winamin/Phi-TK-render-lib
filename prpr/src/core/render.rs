@@ -65,6 +65,14 @@ impl MSRenderTarget {
         self.out.swap(0, 1);
     }
 
+    pub fn begin_frame(&mut self) {
+        if let Some(input) = self.inp {
+            if self.out[0].texture != input.texture {
+                self.out.swap(0, 1);
+            }
+        }
+    }
+
     pub fn input(&self) -> RenderTarget {
         self.inp.unwrap_or(self.out[0])
     }

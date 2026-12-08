@@ -1862,6 +1862,10 @@ impl Scene for GameScene {
 
         let msaa = res.config.sample_count > 1;
 
+        if let Some(target) = &mut res.chart_target {
+            target.begin_frame();
+        }
+
         let chart_onto = res
             .chart_target
             .as_ref()
