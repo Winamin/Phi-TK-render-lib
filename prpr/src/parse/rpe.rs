@@ -92,11 +92,9 @@ fn f32_one() -> f32 {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct RPEEvent<T = f32> {
-    /// RPE 的绑定组 ID：相同非 0 值的事件在编辑器中被关联（链式编辑）。
-    /// 它只用于 RPE 标记，对谱面读取与播放没有任何影响，因此这里仅解析存档。
     #[serde(default)]
     #[allow(dead_code)]
-    linkgroup: i32,
+    linkgroup: f32,
     #[serde(default = "f32_zero")]
     easing_left: f32,
     #[serde(default = "f32_one")]
@@ -142,10 +140,9 @@ struct RPECtrlEvent {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct RPESpeedEvent {
-    /// 见 `RPEEvent::linkgroup`：仅 RPE 编辑器标记用，读取时不使用。
     #[serde(default)]
     #[allow(dead_code)]
-    linkgroup: i32,
+    linkgroup: f32,
     start_time: Triple,
     end_time: Triple,
     start: f32,
