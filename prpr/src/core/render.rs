@@ -12,6 +12,9 @@ static C: AtomicU64 = AtomicU64::new(0);
 /// Physical adapters seen by the renderer, rather than installed driver names.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct RenderDevice {
+    /// Position in `enumerate_physical_devices()`; used to make a child
+    /// process open exactly this adapter via `MINIQUAD_VULKAN_DEVICE_INDEX`.
+    pub index: usize,
     pub name: String,
     pub vendor_id: u32,
     pub device_id: u32,
@@ -30,7 +33,7 @@ pub fn render_devices() -> Vec<RenderDevice> {
     };
     unsafe {
         context.instance.enumerate_physical_devices().unwrap_or_default()
-            .into_iter().filter_map(|device| {
+            .into_iter().enumerate().filter_map(|(index, device)| {
                 let families = context.instance.get_physical_device_queue_family_properties(device);
                 if !families.iter().any(|f| f.queue_flags.as_raw() & 1 != 0) {
                     return None;
@@ -42,6 +45,7 @@ pub fn render_devices() -> Vec<RenderDevice> {
                 let video = has(b"VK_KHR_video_queue") && has(b"VK_KHR_video_encode_queue")
                     && families.iter().any(|f| f.queue_flags.as_raw() & 0x40 != 0);
                 Some(RenderDevice {
+                    index,
                     name: std::ffi::CStr::from_ptr(properties.device_name.as_ptr()).to_string_lossy().into_owned(),
                     vendor_id: properties.vendor_id, device_id: properties.device_id,
                     api_version: properties.api_version,
