@@ -9,6 +9,51 @@ use std::sync::Mutex;
 
 static C: AtomicU64 = AtomicU64::new(0);
 
+/// Physical adapters seen by the renderer, rather than installed driver names.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct RenderDevice {
+    pub name: String,
+    pub vendor_id: u32,
+    pub device_id: u32,
+    pub api_version: u32,
+    pub integrated: bool,
+    pub selected: bool,
+    pub h264_encode: bool,
+    pub av1_encode: bool,
+}
+
+/// Two adapters are only candidates for parallel rendering. The caller must
+/// still create an encoder and validate real output on each selected device.
+pub fn render_devices() -> Vec<RenderDevice> {
+    let Some(context) = macroquad::window::miniquad_context().vulkan_context() else {
+        return Vec::new();
+    };
+    unsafe {
+        context.instance.enumerate_physical_devices().unwrap_or_default()
+            .into_iter().filter_map(|device| {
+                let families = context.instance.get_physical_device_queue_family_properties(device);
+                if !families.iter().any(|f| f.queue_flags.as_raw() & 1 != 0) {
+                    return None;
+                }
+                let properties = context.instance.get_physical_device_properties(device);
+                let extensions = context.instance.enumerate_device_extension_properties(device).ok()?;
+                let has = |name: &[u8]| extensions.iter().any(|extension|
+                    std::ffi::CStr::from_ptr(extension.extension_name.as_ptr()).to_bytes() == name);
+                let video = has(b"VK_KHR_video_queue") && has(b"VK_KHR_video_encode_queue")
+                    && families.iter().any(|f| f.queue_flags.as_raw() & 0x40 != 0);
+                Some(RenderDevice {
+                    name: std::ffi::CStr::from_ptr(properties.device_name.as_ptr()).to_string_lossy().into_owned(),
+                    vendor_id: properties.vendor_id, device_id: properties.device_id,
+                    api_version: properties.api_version,
+                    integrated: properties.device_type.as_raw() == 1,
+                    selected: device == context.physical_device,
+                    h264_encode: video && has(b"VK_KHR_video_encode_h264"),
+                    av1_encode: video && has(b"VK_KHR_video_encode_av1"),
+                })
+            }).collect()
+    }
+}
+
 pub fn begin_readback_cycle() {
     C.fetch_add(1, Ordering::Relaxed);
 }
