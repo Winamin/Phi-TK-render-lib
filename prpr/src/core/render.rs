@@ -22,6 +22,7 @@ pub struct RenderDevice {
     pub integrated: bool,
     pub selected: bool,
     pub h264_encode: bool,
+    pub hevc_encode: bool,
     pub av1_encode: bool,
 }
 
@@ -52,6 +53,7 @@ pub fn render_devices() -> Vec<RenderDevice> {
                     integrated: properties.device_type.as_raw() == 1,
                     selected: device == context.physical_device,
                     h264_encode: video && has(b"VK_KHR_video_encode_h264"),
+                    hevc_encode: video && has(b"VK_KHR_video_encode_h265"),
                     av1_encode: video && has(b"VK_KHR_video_encode_av1"),
                 })
             }).collect()
